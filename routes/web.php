@@ -66,6 +66,7 @@ Route::middleware(['auth', 'verified', 'role:medecin', 'nocache'])->group(functi
 
 Route::middleware(['auth', 'verified', 'role:pharmacien', 'nocache'])->group(function () {
     Route::get('/dispensations', [DispensationController::class, 'index'])->name('dispensations.index');
+    Route::get('/dispensations/registre', [DispensationController::class, 'registre'])->name('dispensations.registre');
     Route::get('/dispensations/{ordonnance}', [DispensationController::class, 'show'])->name('dispensations.show');
     Route::post('/dispensations/{ordonnance}', [DispensationController::class, 'store'])->name('dispensations.store');
 });

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\BonDeLiaison;
 use App\Models\Dispensation;
+use App\Models\LigneDispensation;
 use App\Models\Ordonnance;
 use App\Models\Stock;
 use Illuminate\Http\Request;
@@ -144,5 +145,30 @@ class DispensationController extends Controller
         return redirect()->route('dispensations.index', [], 303)
             ->with('success', 'Dispensation effectuée.')
             ->with('bon_genere', $numeroBon);
+    }
+
+    // Registre de dispensation : liste de chaque médicament délivré (comme un carnet)
+    public function registre()
+    {
+        $lignes = LigneDispensation::with([
+            'dispensation.ordonnance.patient',
+            'medicament',
+        ])
+            ->get()
+            ->sortByDesc(fn ($l) => $l->dispensation?->date)
+            ->map(fn ($l) => [
+                'id' => $l->id,
+                'date' => $l->dispensation?->date?->format('d/m/Y H:i'),
+                'medicament' => $l->medicament?->libelle,
+                'quantite' => $l->quantite_delivree,
+                'patient' => $l->dispensation?->ordonnance?->patient
+                    ? $l->dispensation->ordonnance->patient->prenom . ' ' . $l->dispensation->ordonnance->patient->nom
+                    : '—',
+            ])
+            ->values();
+
+        return Inertia::render('Dispensations/Registre', [
+            'lignes' => $lignes,
+        ]);
     }
 }

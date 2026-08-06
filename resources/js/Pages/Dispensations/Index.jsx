@@ -15,7 +15,19 @@ export default function Index({ ordonnances }) {
 
     return (
         <AuthenticatedLayout
-            header={<h2 className="text-xl font-semibold leading-tight text-gray-800">Ordonnances à dispenser</h2>}
+            header={
+                <div className="flex items-center justify-between">
+                    <h2 className="text-xl font-semibold leading-tight text-gray-800">Ordonnances à dispenser</h2>
+
+                    <a
+                        href="/dispensations/registre"
+                    className="rounded bg-gray-600 px-3 py-1.5 text-xs text-white hover:bg-gray-700"
+                    >
+                    Registre de dispensation
+
+                    </a>
+                </div>
+            }
         >
             <Head title="Dispensations" />
             <div className="py-10">
@@ -24,7 +36,7 @@ export default function Index({ ordonnances }) {
                     {/* Bandeau : bon de liaison généré après dispensation */}
                     {bonGenere && (
                         <div className="rounded-lg border border-emerald-300 bg-emerald-50 p-4 text-sm">
-                            ✅ Dispensation effectuée. Bon de liaison généré :{' '}
+                             Dispensation effectuée. Bon de liaison généré :{' '}
                             <span className="font-mono font-bold text-emerald-800">{bonGenere}</span>
                             <span className="block text-gray-600">Remettez ce numéro au patient pour le passage en caisse.</span>
                         </div>
@@ -80,5 +92,5 @@ export default function Index({ ordonnances }) {
                 </div>
             </div>
         </AuthenticatedLayout>
-    );
+     );
 }
