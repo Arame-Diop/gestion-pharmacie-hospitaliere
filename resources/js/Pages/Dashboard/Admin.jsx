@@ -50,7 +50,7 @@ export default function Admin({ stats, enRupture, stockFaible, topDispenses, bie
                             <div>
                                 <h4 className="mb-2 text-sm font-semibold text-red-600">En rupture ({enRupture.length})</h4>
                                 {enRupture.length === 0 ? (
-                                    <p className="text-sm text-gray-400">Aucune rupture. 👍</p>
+                                    <p className="text-sm text-gray-400">Aucune rupture enregistrée.</p>
                                 ) : (
                                     <ul className="divide-y divide-gray-100 text-sm">
                                         {enRupture.map((m, i) => (

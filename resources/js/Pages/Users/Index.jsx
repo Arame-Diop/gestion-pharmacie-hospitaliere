@@ -127,7 +127,7 @@ export default function Index({ users, roles }) {
                             {/* Champs conditionnels selon le rôle */}
                             {role === 'pharmacien' && (
                                 <div>
-                                    <label className="block text-sm text-gray-600">Numéro d'ordre</label>
+                                    <label className="block text-sm text-gray-600">Login</label>
                                     <input className="mt-1 w-full rounded border-gray-300" value={form.data.numero_ordre}
                                            onChange={(e) => form.setData('numero_ordre', e.target.value)} />
                                 </div>
@@ -142,7 +142,7 @@ export default function Index({ users, roles }) {
 
                             <div>
                                 <label className="block text-sm text-gray-600">
-                                    Mot de passe {editId && <span className="text-gray-400">(laisser vide = inchangé)</span>}
+                                    Mot de passe {editId && <span className="text-gray-400">(nouveau mdp)</span>}
                                 </label>
                                 <input type="password" className="mt-1 w-full rounded border-gray-300" value={form.data.password}
                                        onChange={(e) => form.setData('password', e.target.value)} />
@@ -162,9 +162,7 @@ export default function Index({ users, roles }) {
                             </button>
                             {editId && (
                                 <button type="button" onClick={resetForm}
-                                        className="rounded bg-gray-200 px-4 py-2 text-gray-700">
-                                    Annuler
-                                </button>
+                                        className="rounded bg-gray-200 px-4 py-2 text-gray-700">e  bffk                  </button>
                             )}
                         </div>
                     </div>
