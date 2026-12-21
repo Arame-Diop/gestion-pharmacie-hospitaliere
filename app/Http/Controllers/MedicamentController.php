@@ -12,7 +12,9 @@ class MedicamentController extends Controller
 {
     public function index()
     {
+        // Tous les médicaments, actifs et inactifs, sont listés pour le pharmacien et l'administrateur
         $medicaments = Medicament::with('stocks')
+            ->orderByDesc('actif')
             ->orderBy('libelle')
             ->get()
             ->map(fn (Medicament $m) => [
@@ -21,6 +23,7 @@ class MedicamentController extends Controller
                 'libelle' => $m->libelle,
                 'forme' => $m->forme,
                 'prix_unitaire' => $m->prix_unitaire,
+                'actif' => (bool) $m->actif,
                 'stock_total' => (int) $m->stocks->sum('quantite'),
                 'lots' => $m->stocks->map(fn (Stock $s) => [
                     'id' => $s->id,
@@ -63,11 +66,15 @@ class MedicamentController extends Controller
         return redirect()->route('medicaments.index', [], 303)->with('success', 'Médicament modifié.');
     }
 
-    public function destroy(Medicament $medicament)
+    // Désactive ou réactive un médicament (aucune suppression : l'historique est conservé)
+    public function basculerActif(Medicament $medicament)
     {
-        $medicament->delete();
+        $medicament->update(['actif' => ! $medicament->actif]);
 
-        return redirect()->route('medicaments.index', [], 303)->with('success', 'Médicament supprimé.');
+        return redirect()->route('medicaments.index', [], 303)->with(
+            'success',
+            $medicament->actif ? 'Médicament réactivé.' : 'Médicament désactivé.'
+        );
     }
 
     // Entrée de stock : ajoute un lot au médicament

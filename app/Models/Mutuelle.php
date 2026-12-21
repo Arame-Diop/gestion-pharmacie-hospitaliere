@@ -8,9 +8,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Mutuelle extends Model
 {
-    protected $fillable = ['nom', 'taux_base'];
+    protected $fillable = ['nom', 'taux_base', 'actif'];
 
-    protected $casts = ['taux_base' => 'decimal:2'];
+    protected $casts = [
+        'taux_base' => 'decimal:2',
+        'actif' => 'boolean',
+    ];
 
     public function affiliations(): HasMany
     {

@@ -37,7 +37,7 @@ Route::middleware(['auth', 'verified', 'role:administrateur', 'nocache'])->group
     Route::get('/mutuelles', [MutuelleController::class, 'index'])->name('mutuelles.index');
     Route::post('/mutuelles', [MutuelleController::class, 'store'])->name('mutuelles.store');
     Route::put('/mutuelles/{mutuelle}', [MutuelleController::class, 'update'])->name('mutuelles.update');
-    Route::delete('/mutuelles/{mutuelle}', [MutuelleController::class, 'destroy'])->name('mutuelles.destroy');
+    Route::patch('/mutuelles/{mutuelle}/actif', [MutuelleController::class, 'basculerActif'])->name('mutuelles.actif');
     Route::get('/remboursements', [RemboursementController::class, 'index'])->name('remboursements.index');
     Route::get('/remboursements/{mutuelle}', [RemboursementController::class, 'show'])->name('remboursements.show');
 });

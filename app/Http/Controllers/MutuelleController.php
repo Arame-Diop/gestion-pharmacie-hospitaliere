@@ -10,12 +10,15 @@ class MutuelleController extends Controller
 {
     public function index()
     {
-        $mutuelles = Mutuelle::orderBy('nom')
+        // Toutes les mutuelles, actives et inactives, sont listées pour l'administrateur
+        $mutuelles = Mutuelle::orderByDesc('actif')
+            ->orderBy('nom')
             ->get()
             ->map(fn (Mutuelle $m) => [
                 'id' => $m->id,
                 'nom' => $m->nom,
                 'taux_base' => $m->taux_base,
+                'actif' => (bool) $m->actif,
             ]);
 
         return Inertia::render('Mutuelles/Index', [
@@ -47,10 +50,14 @@ class MutuelleController extends Controller
         return redirect()->route('mutuelles.index', [], 303)->with('success', 'Mutuelle modifiée.');
     }
 
-    public function destroy(Mutuelle $mutuelle)
+    // Désactive ou réactive une mutuelle (aucune suppression : l'historique est conservé)
+    public function basculerActif(Mutuelle $mutuelle)
     {
-        $mutuelle->delete();
+        $mutuelle->update(['actif' => ! $mutuelle->actif]);
 
-        return redirect()->route('mutuelles.index', [], 303)->with('success', 'Mutuelle supprimée.');
+        return redirect()->route('mutuelles.index', [], 303)->with(
+            'success',
+            $mutuelle->actif ? 'Mutuelle réactivée.' : 'Mutuelle désactivée.'
+        );
     }
 }

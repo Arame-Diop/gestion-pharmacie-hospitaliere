@@ -47,11 +47,15 @@ export default function Index({ medicaments }) {
         });
     };
 
-    const remove = (m) => {
+    // Désactive ou réactive le médicament (aucune suppression)
+    const basculer = (m) => {
         if (busy || !m || !m.id) return;
-        if (!confirm('Supprimer « ' + m.libelle + ' » ?')) return;
+        const question = m.actif
+            ? 'Désactiver « ' + m.libelle + ' » ? Il ne sera plus proposé pour les prescriptions.'
+            : 'Réactiver « ' + m.libelle + ' » ?';
+        if (!confirm(question)) return;
         setBusy(true);
-        router.delete('/medicaments/' + m.id, {
+        router.patch('/medicaments/' + m.id + '/actif', {}, {
             preserveScroll: true,
             onFinish: () => setBusy(false),
         });
@@ -129,29 +133,41 @@ export default function Index({ medicaments }) {
                                 <th className="px-4 py-3">Forme</th>
                                 <th className="px-4 py-3">Prix</th>
                                 <th className="px-4 py-3">Stock total</th>
+                                <th className="px-4 py-3">Statut</th>
                                 <th className="px-4 py-3 text-right">Actions</th>
                             </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-100">
                             {medicaments.length === 0 && (
-                                <tr><td colSpan="6" className="px-4 py-6 text-center text-gray-400">Aucun médicament.</td></tr>
+                                <tr><td colSpan="7" className="px-4 py-6 text-center text-gray-400">Aucun médicament.</td></tr>
                             )}
                             {medicaments.map((m) => (
-                                <tr key={m.id}>
+                                <tr key={m.id} className={m.actif ? '' : 'bg-gray-50 text-gray-400'}>
                                     <td className="px-4 py-3 font-mono">{m.code}</td>
                                     <td className="px-4 py-3">{m.libelle}</td>
                                     <td className="px-4 py-3">{m.forme}</td>
                                     <td className="px-4 py-3">{m.prix_unitaire} FCFA</td>
                                     <td className="px-4 py-3">
-                                            <span className={m.stock_total <= 10 ? 'font-semibold text-red-600' : 'text-gray-800'}>
+                                            <span className={m.actif && m.stock_total <= 10 ? 'font-semibold text-red-600' : ''}>
                                                 {m.stock_total}
                                             </span>
+                                    </td>
+                                    <td className="px-4 py-3">
+                                        {m.actif ? (
+                                            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700">Actif</span>
+                                        ) : (
+                                            <span className="rounded-full bg-gray-200 px-2 py-0.5 text-xs font-medium text-gray-600">Inactif</span>
+                                        )}
                                     </td>
                                     <td className="px-4 py-3">
                                         <div className="flex justify-end gap-2">
                                             <button onClick={() => setStockFor(m)} className="rounded bg-emerald-600 px-2 py-1 text-xs text-white">Stock</button>
                                             <button onClick={() => startEdit(m)} className="rounded bg-amber-500 px-2 py-1 text-xs text-white">Modifier</button>
-                                            <button onClick={() => remove(m)} className="rounded bg-red-600 px-2 py-1 text-xs text-white">Supprimer</button>
+                                            {m.actif ? (
+                                                <button onClick={() => basculer(m)} className="rounded bg-red-600 px-2 py-1 text-xs text-white">Désactiver</button>
+                                            ) : (
+                                                <button onClick={() => basculer(m)} className="rounded bg-indigo-600 px-2 py-1 text-xs text-white">Réactiver</button>
+                                            )}
                                         </div>
                                     </td>
                                 </tr>

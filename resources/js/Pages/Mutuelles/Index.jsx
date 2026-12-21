@@ -40,11 +40,15 @@ export default function Index({ mutuelles }) {
         form.setData({ nom: m.nom ?? '', taux_base: m.taux_base ?? '' });
     };
 
-    const remove = (m) => {
+    // Désactive ou réactive la mutuelle (aucune suppression)
+    const basculer = (m) => {
         if (busy || !m || !m.id) return;
-        if (!confirm('Supprimer la mutuelle « ' + m.nom + ' » ?')) return;
+        const question = m.actif
+            ? 'Désactiver la mutuelle « ' + m.nom + ' » ? Elle ne sera plus appliquée aux nouveaux paiements.'
+            : 'Réactiver la mutuelle « ' + m.nom + ' » ?';
+        if (!confirm(question)) return;
         setBusy(true);
-        router.delete('/mutuelles/' + m.id, {
+        router.patch('/mutuelles/' + m.id + '/actif', {}, {
             preserveScroll: true,
             onFinish: () => setBusy(false),
         });
@@ -97,21 +101,33 @@ export default function Index({ mutuelles }) {
                             <tr>
                                 <th className="px-4 py-3">Nom</th>
                                 <th className="px-4 py-3">Taux de prise en charge</th>
+                                <th className="px-4 py-3">Statut</th>
                                 <th className="px-4 py-3 text-right">Actions</th>
                             </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-100">
                             {mutuelles.length === 0 && (
-                                <tr><td colSpan="3" className="px-4 py-6 text-center text-gray-400">Aucune mutuelle.</td></tr>
+                                <tr><td colSpan="4" className="px-4 py-6 text-center text-gray-400">Aucune mutuelle.</td></tr>
                             )}
                             {mutuelles.map((m) => (
-                                <tr key={m.id}>
+                                <tr key={m.id} className={m.actif ? '' : 'bg-gray-50 text-gray-400'}>
                                     <td className="px-4 py-3 font-medium">{m.nom}</td>
                                     <td className="px-4 py-3">{m.taux_base} %</td>
                                     <td className="px-4 py-3">
+                                        {m.actif ? (
+                                            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700">Active</span>
+                                        ) : (
+                                            <span className="rounded-full bg-gray-200 px-2 py-0.5 text-xs font-medium text-gray-600">Inactive</span>
+                                        )}
+                                    </td>
+                                    <td className="px-4 py-3">
                                         <div className="flex justify-end gap-2">
                                             <button onClick={() => startEdit(m)} className="rounded bg-amber-500 px-2 py-1 text-xs text-white">Modifier</button>
-                                            <button onClick={() => remove(m)} className="rounded bg-red-600 px-2 py-1 text-xs text-white">Supprimer</button>
+                                            {m.actif ? (
+                                                <button onClick={() => basculer(m)} className="rounded bg-red-600 px-2 py-1 text-xs text-white">Désactiver</button>
+                                            ) : (
+                                                <button onClick={() => basculer(m)} className="rounded bg-indigo-600 px-2 py-1 text-xs text-white">Réactiver</button>
+                                            )}
                                         </div>
                                     </td>
                                 </tr>
