@@ -10,7 +10,12 @@ class Consultation extends Model
 {
     protected $fillable = ['patient_id', 'medecin_id', 'date', 'motif', 'diagnostic', 'analyses'];
 
-    protected $casts = ['date' => 'datetime'];
+    protected $casts = [
+        'date'       => 'datetime',
+        'motif'      => 'encrypted',
+        'diagnostic' => 'encrypted',
+        'analyses'   => 'encrypted',
+    ];
 
     public function patient(): BelongsTo
     {
