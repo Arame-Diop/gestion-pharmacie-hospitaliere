@@ -5,12 +5,18 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Casts\EncryptedDate;
 
 class Patient extends Model
 {
     protected $fillable = ['matricule', 'nom', 'prenom', 'date_naissance', 'telephone'];
 
-    protected $casts = ['date_naissance' => 'date'];
+    protected $casts = [
+        'nom'            => 'encrypted',
+        'prenom'         => 'encrypted',
+        'telephone'      => 'encrypted',
+        'date_naissance' => EncryptedDate::class,
+    ];
 
     public function affiliations(): HasMany
     {
