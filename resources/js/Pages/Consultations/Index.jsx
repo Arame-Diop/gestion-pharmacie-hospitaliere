@@ -175,7 +175,7 @@ export default function Index({ consultations, medicaments }) {
                                     </thead>
                                     <tbody className="divide-y divide-gray-100">
                                     {medicamentsFiltres.length === 0 && (
-                                        <tr><td colSpan="4" className="px-4 py-3 text-center text-gray-400">Aucun médicament trouvé.</td></tr>
+                                        <tr><td colSpan="4" className="px-4 py-3 text-center text-gray-400">Aucun médicament trouvé</td></tr>
                                     )}
                                     {medicamentsFiltres.map((m) => (
                                         <tr key={m.id}>
@@ -228,7 +228,7 @@ export default function Index({ consultations, medicaments }) {
                         <div className="mb-4 flex items-center justify-between">
                             <h3 className="text-lg font-semibold"> Ordonnance</h3>
                             <button type="button" onClick={ajouterLigne}
-                                    className="rounded bg-indigo-600 px-3 py-1 text-sm text-white">+ Ajouter un médicament</button>
+                                    className="rounded bg-indigo-600 px-3 py-1 text-sm text-white"> Ajouter un médicament</button>
                         </div>
 
                         {form.errors.lignes && <p className="mb-2 text-sm text-red-600">{form.errors.lignes}</p>}
@@ -321,7 +321,7 @@ export default function Index({ consultations, medicaments }) {
                                 </p>
                                 <div className="space-y-3">
                                     {historique.consultations.length === 0 && (
-                                        <p className="text-sm text-gray-400">Aucune consultation enregistrée.</p>
+                                        <p className="text-sm text-gray-400">Aucune consultation enregistrée</p>
                                     )}
                                     {historique.consultations.map((c) => (
                                         <div key={c.id} className="rounded border p-3 text-sm">
@@ -335,7 +335,7 @@ export default function Index({ consultations, medicaments }) {
                                                     )}
                                                     {c.etat_retrait === 'non_retiree' && (
                                                         <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
-                                                             Non retirés
+                                                             Médicaments non retirés
                                                         </span>
                                                     )}
                                                     <span className="text-gray-500">{c.date}</span>
