@@ -12,7 +12,7 @@ use Inertia\Inertia;
 
 class ConsultationController extends Controller
 {
-    // Page médecin : liste des consultations + catalogue médicaments (lecture seule) + recherche patient
+    // Page médecin : liste des consultations + recherche patient
     public function index(Request $request)
     {
         $consultations = Consultation::with(['patient', 'ordonnance.lignes'])
@@ -30,22 +30,39 @@ class ConsultationController extends Controller
                 'nb_medicaments' => $c->ordonnance?->lignes->count() ?? 0,
             ]);
 
-        // Catalogue des médicaments avec disponibilité (lecture seule pour le médecin)
-        $medicaments = Medicament::with('stocks')
+        return Inertia::render('Consultations/Index', [
+            'consultations' => $consultations,
+        ]);
+    }
+
+    // Recherche de médicaments par nom ou code (suggestions pour la prescription)
+    public function rechercherMedicaments(Request $request)
+    {
+        $q = trim((string) $request->query('q', ''));
+
+        if (mb_strlen($q) < 2) {
+            return response()->json([]);
+        }
+
+        $q = addcslashes($q, '%_\\');
+
+        $medicaments = Medicament::withSum('stocks as stock_total', 'quantite')
+            ->where(function ($w) use ($q) {
+                $w->where('libelle', 'like', "%{$q}%")
+                    ->orWhere('code', 'like', "%{$q}%");
+            })
             ->orderBy('libelle')
+            ->limit(8)
             ->get()
             ->map(fn (Medicament $m) => [
                 'id' => $m->id,
                 'code' => $m->code,
                 'libelle' => $m->libelle,
                 'forme' => $m->forme,
-                'stock_total' => (int) $m->stocks->sum('quantite'),
+                'stock_total' => (int) $m->stock_total,
             ]);
 
-        return Inertia::render('Consultations/Index', [
-            'consultations' => $consultations,
-            'medicaments' => $medicaments,
-        ]);
+        return response()->json($medicaments);
     }
 
     // Recherche d'un patient par matricule (IPP) pour le rattacher à la consultation

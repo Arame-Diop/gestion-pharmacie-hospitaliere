@@ -1,13 +1,81 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, useForm, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
-export default function Index({ consultations, medicaments }) {
+// Champ de recherche de médicament avec suggestions (8 résultats maximum)
+function ChoixMedicament({ ligne, onChoisir, onEffacer }) {
+    const [texte, setTexte] = useState('');
+    const [resultats, setResultats] = useState([]);
+    const [chargement, setChargement] = useState(false);
+
+    useEffect(() => {
+        if (texte.trim().length < 2) {
+            setResultats([]);
+            return;
+        }
+        let annule = false;
+        setChargement(true);
+        const t = setTimeout(() => {
+            fetch('/consultations/medicaments?q=' + encodeURIComponent(texte.trim()), {
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin',
+            })
+                .then((r) => (r.ok ? r.json() : []))
+                .then((data) => { if (!annule) setResultats(data); })
+                .catch(() => { if (!annule) setResultats([]); })
+                .finally(() => { if (!annule) setChargement(false); });
+        }, 300);
+        return () => { annule = true; clearTimeout(t); };
+    }, [texte]);
+
+    if (ligne.medicament_id) {
+        return (
+            <div>
+                <div className="mt-1 flex items-center justify-between rounded border border-gray-300 bg-gray-50 px-3 py-2 text-sm">
+                    <span>{ligne.medicament_nom}</span>
+                    <button type="button" onClick={onEffacer} className="text-xs text-indigo-600">Changer</button>
+                </div>
+                {ligne.stock !== null && ligne.stock <= 0 && (
+                    <p className="text-xs text-red-600">En rupture de stock</p>
+                )}
+            </div>
+        );
+    }
+
+    return (
+        <div className="relative">
+            <input className="mt-1 w-full rounded border-gray-300"
+                   placeholder="Tapez le nom ou le code..."
+                   value={texte}
+                   onChange={(e) => setTexte(e.target.value)} />
+            {texte.trim().length >= 2 && (
+                <ul className="absolute z-10 mt-1 max-h-64 w-full overflow-auto rounded border bg-white text-sm shadow">
+                    {chargement && <li className="px-3 py-2 text-gray-400">Recherche...</li>}
+                    {!chargement && resultats.length === 0 && (
+                        <li className="px-3 py-2 text-gray-400">Aucun médicament trouvé</li>
+                    )}
+                    {resultats.map((m) => (
+                        <li key={m.id}>
+                            <button type="button" onClick={() => { onChoisir(m); setTexte(''); }}
+                                    className="flex w-full items-center justify-between px-3 py-2 text-left hover:bg-gray-50">
+                                <span>{m.libelle}{m.forme ? ' — ' + m.forme : ''}</span>
+                                {m.stock_total > 0
+                                    ? <span className="text-xs font-semibold text-emerald-600">Disponible ({m.stock_total})</span>
+                                    : <span className="text-xs font-semibold text-red-600">En rupture</span>}
+                            </button>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </div>
+    );
+}
+
+export default function Index({ consultations }) {
     const { props } = usePage();
     const patientTrouve = props.flash?.patient ?? null;
     const historique = props.flash?.historique ?? null;
     const [busy, setBusy] = useState(false);
-    const [recherche, setRecherche] = useState('');
 
     // Nom du patient sélectionné (pour l'afficher joliment)
     const [patientNom, setPatientNom] = useState('');
@@ -57,8 +125,20 @@ export default function Index({ consultations, medicaments }) {
     const ajouterLigne = () => {
         form.setData('lignes', [
             ...form.data.lignes,
-            { medicament_id: '', posologie: '', duree: '', quantite: 1 },
+            { medicament_id: '', medicament_nom: '', stock: null, posologie: '', duree: '', quantite: 1 },
         ]);
+    };
+
+    const choisirMedicament = (index, m) => {
+        const copie = [...form.data.lignes];
+        copie[index] = { ...copie[index], medicament_id: m.id, medicament_nom: m.libelle, stock: m.stock_total };
+        form.setData('lignes', copie);
+    };
+
+    const effacerMedicament = (index) => {
+        const copie = [...form.data.lignes];
+        copie[index] = { ...copie[index], medicament_id: '', medicament_nom: '', stock: null };
+        form.setData('lignes', copie);
     };
 
     const modifierLigne = (index, champ, valeur) => {
@@ -88,16 +168,6 @@ export default function Index({ consultations, medicaments }) {
             onFinish: () => setBusy(false),
         });
     };
-
-    const dispoDe = (id) => {
-        const m = medicaments.find((x) => String(x.id) === String(id));
-        return m ? m.stock_total : null;
-    };
-
-    const medicamentsFiltres = medicaments.filter((m) =>
-        m.libelle.toLowerCase().includes(recherche.toLowerCase()) ||
-        (m.code ?? '').toLowerCase().includes(recherche.toLowerCase())
-    );
 
     return (
         <AuthenticatedLayout
@@ -153,52 +223,6 @@ export default function Index({ consultations, medicaments }) {
                         )}
                     </div>
 
-                    {/* Recherche de disponibilité d'un médicament */}
-                    <div className="rounded-lg bg-white p-6 shadow-sm">
-                        <h3 className="mb-4 text-lg font-semibold">Vérifier la disponibilité d'un médicament</h3>
-                        <input
-                            className="w-full max-w-md rounded border-gray-300"
-                            placeholder="Rechercher un médicament (nom ou code)..."
-                            value={recherche}
-                            onChange={(e) => setRecherche(e.target.value)}
-                        />
-                        {recherche && (
-                            <div className="mt-4 overflow-hidden rounded border">
-                                <table className="min-w-full divide-y divide-gray-200 text-sm">
-                                    <thead className="bg-gray-50 text-left text-gray-600">
-                                    <tr>
-                                        <th className="px-4 py-2">Code</th>
-                                        <th className="px-4 py-2">Libellé</th>
-                                        <th className="px-4 py-2">Forme</th>
-                                        <th className="px-4 py-2">Disponibilité</th>
-                                    </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-gray-100">
-                                    {medicamentsFiltres.length === 0 && (
-                                        <tr><td colSpan="4" className="px-4 py-3 text-center text-gray-400">Aucun médicament trouvé</td></tr>
-                                    )}
-                                    {medicamentsFiltres.map((m) => (
-                                        <tr key={m.id}>
-                                            <td className="px-4 py-2 font-mono">{m.code}</td>
-                                            <td className="px-4 py-2">{m.libelle}</td>
-                                            <td className="px-4 py-2">{m.forme}</td>
-                                            <td className="px-4 py-2">
-                                                {m.stock_total > 0 ? (
-                                                    <span className="font-semibold text-emerald-600">
-                                                        Disponible ({m.stock_total})
-                                                    </span>
-                                                ) : (
-                                                    <span className="font-semibold text-red-600">En rupture</span>
-                                                )}
-                                            </td>
-                                        </tr>
-                                    ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                        )}
-                    </div>
-
                     {/* 2. Consultation */}
                     <div className="rounded-lg bg-white p-6 shadow-sm">
                         <h3 className="mb-4 text-lg font-semibold"> Consultation</h3>
@@ -238,51 +262,38 @@ export default function Index({ consultations, medicaments }) {
                         )}
 
                         <div className="space-y-3">
-                            {form.data.lignes.map((ligne, i) => {
-                                const dispo = dispoDe(ligne.medicament_id);
-                                return (
-                                    <div key={i} className="grid grid-cols-1 items-end gap-3 rounded border p-3 sm:grid-cols-12">
-                                        <div className="sm:col-span-4">
-                                            <label className="block text-xs text-gray-600">Médicament</label>
-                                            <select className="mt-1 w-full rounded border-gray-300"
-                                                    value={ligne.medicament_id}
-                                                    onChange={(e) => modifierLigne(i, 'medicament_id', e.target.value)}>
-                                                <option value="">— choisir —</option>
-                                                {medicaments.map((m) => (
-                                                    <option key={m.id} value={m.id}>
-                                                        {m.libelle} (stock : {m.stock_total})
-                                                    </option>
-                                                ))}
-                                            </select>
-                                            {dispo !== null && dispo <= 0 && (
-                                                <p className="text-xs text-red-600">⚠ En rupture de stock</p>
-                                            )}
-                                        </div>
-                                        <div className="sm:col-span-4">
-                                            <label className="block text-xs text-gray-600">Posologie</label>
-                                            <input className="mt-1 w-full rounded border-gray-300" placeholder="1 cp matin et soir"
-                                                   value={ligne.posologie}
-                                                   onChange={(e) => modifierLigne(i, 'posologie', e.target.value)} />
-                                        </div>
-                                        <div className="sm:col-span-1">
-                                            <label className="block text-xs text-gray-600">Durée (j)</label>
-                                            <input type="number" min="1" className="mt-1 w-full rounded border-gray-300"
-                                                   value={ligne.duree}
-                                                   onChange={(e) => modifierLigne(i, 'duree', e.target.value)} />
-                                        </div>
-                                        <div className="sm:col-span-2">
-                                            <label className="block text-xs text-gray-600">Quantité</label>
-                                            <input type="number" min="1" className="mt-1 w-full rounded border-gray-300"
-                                                   value={ligne.quantite}
-                                                   onChange={(e) => modifierLigne(i, 'quantite', e.target.value)} />
-                                        </div>
-                                        <div className="sm:col-span-1">
-                                            <button type="button" onClick={() => retirerLigne(i)}
-                                                    className="rounded bg-red-600 px-2 py-2 text-xs text-white">✕</button>
-                                        </div>
+                            {form.data.lignes.map((ligne, i) => (
+                                <div key={i} className="grid grid-cols-1 items-end gap-3 rounded border p-3 sm:grid-cols-12">
+                                    <div className="sm:col-span-4">
+                                        <label className="block text-xs text-gray-600">Médicament</label>
+                                        <ChoixMedicament ligne={ligne}
+                                                         onChoisir={(m) => choisirMedicament(i, m)}
+                                                         onEffacer={() => effacerMedicament(i)} />
                                     </div>
-                                );
-                            })}
+                                    <div className="sm:col-span-4">
+                                        <label className="block text-xs text-gray-600">Posologie</label>
+                                        <input className="mt-1 w-full rounded border-gray-300" placeholder="1 cp matin et soir"
+                                               value={ligne.posologie}
+                                               onChange={(e) => modifierLigne(i, 'posologie', e.target.value)} />
+                                    </div>
+                                    <div className="sm:col-span-1">
+                                        <label className="block text-xs text-gray-600">Durée (j)</label>
+                                        <input type="number" min="1" className="mt-1 w-full rounded border-gray-300"
+                                               value={ligne.duree}
+                                               onChange={(e) => modifierLigne(i, 'duree', e.target.value)} />
+                                    </div>
+                                    <div className="sm:col-span-2">
+                                        <label className="block text-xs text-gray-600">Quantité</label>
+                                        <input type="number" min="1" className="mt-1 w-full rounded border-gray-300"
+                                               value={ligne.quantite}
+                                               onChange={(e) => modifierLigne(i, 'quantite', e.target.value)} />
+                                    </div>
+                                    <div className="sm:col-span-1">
+                                        <button type="button" onClick={() => retirerLigne(i)}
+                                                className="rounded bg-red-600 px-2 py-2 text-xs text-white">✕</button>
+                                    </div>
+                                </div>
+                            ))}
                         </div>
 
                         <div className="mt-6">

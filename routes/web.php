@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\ProfileController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -20,12 +19,6 @@ Route::get('/', function () {
 Route::get('/dashboard', [DashboardController::class, 'index'])
     ->middleware(['auth', 'verified', 'nocache'])
     ->name('dashboard');
-
-Route::middleware(['auth', 'nocache'])->group(function () {
-    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
-});
 
 Route::middleware(['auth', 'verified', 'role:pharmacien,administrateur', 'nocache'])->group(function () {
     Route::get('/medicaments', [MedicamentController::class, 'index'])->name('medicaments.index');
@@ -58,6 +51,7 @@ Route::middleware(['auth', 'verified', 'role:caissier,administrateur', 'nocache'
 
 Route::middleware(['auth', 'verified', 'role:medecin', 'nocache'])->group(function () {
     Route::get('/consultations', [ConsultationController::class, 'index'])->name('consultations.index');
+    Route::get('/consultations/medicaments', [ConsultationController::class, 'rechercherMedicaments'])->name('consultations.medicaments');
     Route::post('/consultations/rechercher-patient', [ConsultationController::class, 'rechercherPatient'])->name('consultations.rechercher-patient');
     Route::post('/consultations', [ConsultationController::class, 'store'])->name('consultations.store');
     Route::get('/consultations/{consultation}/ordonnance', [ConsultationController::class, 'show'])->name('consultations.ordonnance');
