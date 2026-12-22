@@ -7,6 +7,7 @@ use App\Models\Mutuelle;
 use App\Models\Paiement;
 use App\Models\Recu;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class PaiementController extends Controller
@@ -86,7 +87,8 @@ class PaiementController extends Controller
     {
         $data = $request->validate([
             'bon_de_liaison_id' => ['required', 'exists:bons_de_liaison,id'],
-            'mutuelle_id' => ['nullable', 'exists:mutuelles,id'],
+            // Seules les mutuelles actives peuvent être appliquées à un nouveau paiement
+            'mutuelle_id' => ['nullable', Rule::exists('mutuelles', 'id')->where('actif', true)],
             'montant_total' => ['required', 'numeric', 'min:0'],
             'part_assuree' => ['required', 'numeric', 'min:0'],
             'reste_a_charge' => ['required', 'numeric', 'min:0'],
@@ -146,10 +148,11 @@ class PaiementController extends Controller
         ]);
     }
 
-    // Liste des mutuelles disponibles (id, nom, taux)
+    // Liste des mutuelles ACTIVES proposées au caissier (id, nom, taux)
     private function listeMutuelles(): array
     {
-        return Mutuelle::orderBy('nom')
+        return Mutuelle::where('actif', true)
+            ->orderBy('nom')
             ->get()
             ->map(fn (Mutuelle $m) => [
                 'id' => $m->id,

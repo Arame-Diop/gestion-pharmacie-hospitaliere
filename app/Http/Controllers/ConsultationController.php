@@ -8,6 +8,7 @@ use App\Models\Ordonnance;
 use App\Models\Patient;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class ConsultationController extends Controller
@@ -35,7 +36,7 @@ class ConsultationController extends Controller
         ]);
     }
 
-    // Recherche de médicaments par nom ou code (suggestions pour la prescription)
+    // Recherche de médicaments ACTIFS par nom ou code (suggestions pour la prescription)
     public function rechercherMedicaments(Request $request)
     {
         $q = trim((string) $request->query('q', ''));
@@ -47,6 +48,7 @@ class ConsultationController extends Controller
         $q = addcslashes($q, '%_\\');
 
         $medicaments = Medicament::withSum('stocks as stock_total', 'quantite')
+            ->where('actif', true)
             ->where(function ($w) use ($q) {
                 $w->where('libelle', 'like', "%{$q}%")
                     ->orWhere('code', 'like', "%{$q}%");
@@ -146,9 +148,9 @@ class ConsultationController extends Controller
             'motif' => ['nullable', 'string', 'max:255'],
             'diagnostic' => ['nullable', 'string'],
             'analyses' => ['nullable', 'string'],
-            // Lignes d'ordonnance
+            // Lignes d'ordonnance : seuls les médicaments actifs peuvent être prescrits
             'lignes' => ['required', 'array', 'min:1'],
-            'lignes.*.medicament_id' => ['required', 'exists:medicaments,id'],
+            'lignes.*.medicament_id' => ['required', Rule::exists('medicaments', 'id')->where('actif', true)],
             'lignes.*.posologie' => ['nullable', 'string', 'max:255'],
             'lignes.*.duree' => ['nullable', 'integer', 'min:1'],
             'lignes.*.quantite' => ['required', 'integer', 'min:1'],

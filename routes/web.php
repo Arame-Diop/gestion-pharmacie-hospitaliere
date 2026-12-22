@@ -24,7 +24,7 @@ Route::middleware(['auth', 'verified', 'role:pharmacien,administrateur', 'nocach
     Route::get('/medicaments', [MedicamentController::class, 'index'])->name('medicaments.index');
     Route::post('/medicaments', [MedicamentController::class, 'store'])->name('medicaments.store');
     Route::put('/medicaments/{medicament}', [MedicamentController::class, 'update'])->name('medicaments.update');
-    Route::delete('/medicaments/{medicament}', [MedicamentController::class, 'destroy'])->name('medicaments.destroy');
+    Route::patch('/medicaments/{medicament}/actif', [MedicamentController::class, 'basculerActif'])->name('medicaments.actif');
     Route::post('/medicaments/{medicament}/entree', [MedicamentController::class, 'entreeStock'])->name('medicaments.entree');
     Route::post('/medicaments/{medicament}/sortie', [MedicamentController::class, 'sortieStock'])->name('medicaments.sortie');
 });

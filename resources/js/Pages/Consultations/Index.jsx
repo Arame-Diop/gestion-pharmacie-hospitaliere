@@ -36,7 +36,7 @@ function ChoixMedicament({ ligne, onChoisir, onEffacer }) {
                     <button type="button" onClick={onEffacer} className="text-xs text-indigo-600">Changer</button>
                 </div>
                 {ligne.stock !== null && ligne.stock <= 0 && (
-                    <p className="text-xs text-red-600">En rupture de stock</p>
+                    <p className="text-xs text-red-600">⚠ En rupture de stock</p>
                 )}
             </div>
         );
@@ -75,6 +75,7 @@ export default function Index({ consultations }) {
     const { props } = usePage();
     const patientTrouve = props.flash?.patient ?? null;
     const historique = props.flash?.historique ?? null;
+    const succes = props.flash?.success ?? null;
     const [busy, setBusy] = useState(false);
 
     // Nom du patient sélectionné (pour l'afficher joliment)
@@ -157,7 +158,25 @@ export default function Index({ consultations }) {
             alert('Veuillez d\'abord rechercher et sélectionner un patient.');
             return;
         }
+        if (form.data.lignes.length === 0) {
+            alert('Ajoutez au moins un médicament à l\'ordonnance.');
+            return;
+        }
+        if (form.data.lignes.some((l) => !l.medicament_id)) {
+            alert('Choisissez un médicament dans la liste de suggestions pour chaque ligne de l\'ordonnance.');
+            return;
+        }
         setBusy(true);
+        form.clearErrors();
+        // Durée et quantité sont envoyées comme de vrais nombres ("05" devient 5)
+        form.transform((data) => ({
+            ...data,
+            lignes: data.lignes.map((l) => ({
+                ...l,
+                duree: l.duree === '' || l.duree === null ? '' : parseInt(l.duree, 10),
+                quantite: l.quantite === '' || l.quantite === null ? '' : parseInt(l.quantite, 10),
+            })),
+        }));
         form.post('/consultations', {
             preserveScroll: true,
             onSuccess: () => {
@@ -169,6 +188,8 @@ export default function Index({ consultations }) {
         });
     };
 
+    const erreurs = Object.entries(form.errors);
+
     return (
         <AuthenticatedLayout
             header={<h2 className="text-xl font-semibold leading-tight text-gray-800">Consultations & Ordonnances</h2>}
@@ -176,6 +197,10 @@ export default function Index({ consultations }) {
             <Head title="Consultations" />
             <div className="py-10">
                 <div className="mx-auto max-w-7xl space-y-8 sm:px-6 lg:px-8">
+
+                    {succes && (
+                        <div className="rounded bg-emerald-50 p-3 text-sm text-emerald-700">{succes}</div>
+                    )}
 
                     {/* 1. Identification du patient */}
                     <div className="rounded-lg bg-white p-6 shadow-sm">
@@ -255,8 +280,6 @@ export default function Index({ consultations }) {
                                     className="rounded bg-indigo-600 px-3 py-1 text-sm text-white"> Ajouter un médicament</button>
                         </div>
 
-                        {form.errors.lignes && <p className="mb-2 text-sm text-red-600">{form.errors.lignes}</p>}
-
                         {form.data.lignes.length === 0 && (
                             <p className="text-sm text-gray-400"></p>
                         )}
@@ -297,6 +320,16 @@ export default function Index({ consultations }) {
                         </div>
 
                         <div className="mt-6">
+                            {erreurs.length > 0 && (
+                                <div className="mb-3 rounded bg-red-50 p-3 text-sm text-red-700">
+                                    <p className="font-semibold">L'enregistrement a échoué :</p>
+                                    <ul className="ml-5 list-disc">
+                                        {erreurs.map(([champ, message]) => (
+                                            <li key={champ}>{champ} : {message}</li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            )}
                             <button type="button" onClick={enregistrer} disabled={busy}
                                     className="rounded bg-emerald-600 px-6 py-2 text-white hover:bg-emerald-700 disabled:opacity-50">
                                 Enregistrer la consultation et l'ordonnance

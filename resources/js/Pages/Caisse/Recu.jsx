@@ -11,7 +11,7 @@ export default function Recu({ recu }) {
 
             <div className="mx-auto mb-4 flex max-w-2xl items-center justify-between px-4 no-print">
                 <Link href="/caisse" className="text-sm text-indigo-600 hover:underline">
-                    ← Retour à la caisse
+                    ← Retour
                 </Link>
                 <button onClick={imprimer}
                         className="rounded bg-indigo-600 px-4 py-2 text-sm text-white hover:bg-indigo-700">
@@ -24,7 +24,7 @@ export default function Recu({ recu }) {
                 {/* En-tête avec logo */}
                 <div className="border-b-2 border-gray-800 pb-4">
                     <LogoHopital />
-                    <p className="mt-2 text-center text-xs text-gray-500">Pharmacie hospitalière — Caisse</p>
+                    <p className="mt-2 text-center text-xs text-gray-500"></p>
                 </div>
 
                 <h2 className="mt-6 text-center text-lg font-bold uppercase tracking-widest text-gray-800">
@@ -66,7 +66,7 @@ export default function Recu({ recu }) {
                 </div>
 
                 <div className="mt-10 border-t pt-3 text-center text-xs text-gray-400">
-                    Merci de votre confiance — Hôpital Philippe Maguilène Senghor
+                    Merci de votre confiance et Bon retablissement !
                 </div>
             </div>
 
