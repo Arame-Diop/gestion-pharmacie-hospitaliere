@@ -109,8 +109,14 @@ class ConsultationController extends Controller
                 $ordonnance = $c->ordonnance;
                 $dispensation = $ordonnance?->dispensation;
 
-                // Calcul de l'état de retrait à la pharmacie
-                $etatRetrait = $dispensation ? 'retiree' : 'non_retiree';
+                // Calcul de l'état de retrait à la pharmacie : non retirée, partielle ou complète
+                if (! $dispensation) {
+                    $etatRetrait = 'non_retiree';
+                } elseif ($dispensation->lignes->contains('indisponible', true)) {
+                    $etatRetrait = 'partielle';
+                } else {
+                    $etatRetrait = 'retiree';
+                }
 
                 return [
                     'id' => $c->id,
@@ -122,11 +128,17 @@ class ConsultationController extends Controller
                     'analyses' => $c->analyses,
                     'etat_retrait' => $etatRetrait,
                     'medicaments' => $ordonnance
-                        ? $ordonnance->lignes->map(fn ($l) => [
-                            'libelle' => $l->medicament?->libelle,
-                            'posologie' => $l->posologie,
-                            'quantite' => $l->quantite,
-                        ])->values()
+                        ? $ordonnance->lignes->map(function ($l) use ($dispensation) {
+                            $ligneDisp = $dispensation?->lignes->firstWhere('medicament_id', $l->medicament_id);
+
+                            return [
+                                'libelle' => $l->medicament?->libelle,
+                                'posologie' => $l->posologie,
+                                'quantite' => $l->quantite,
+                                // null tant que l'ordonnance n'est pas dispensée
+                                'delivre' => $dispensation ? ! ($ligneDisp?->indisponible ?? false) : null,
+                            ];
+                        })->values()
                         : [],
                 ];
             });
