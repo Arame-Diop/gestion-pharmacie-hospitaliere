@@ -377,6 +377,11 @@ export default function Index({ consultations }) {
                                                              Médicaments retirés
                                                         </span>
                                                     )}
+                                                    {c.etat_retrait === 'partielle' && (
+                                                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">
+                                                             Retrait partiel
+                                                        </span>
+                                                    )}
                                                     {c.etat_retrait === 'non_retiree' && (
                                                         <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
                                                              Médicaments non retirés
@@ -393,7 +398,14 @@ export default function Index({ consultations }) {
                                                     <span className="text-gray-500">Ordonnance :</span>
                                                     <ul className="ml-5 list-disc">
                                                         {c.medicaments.map((m, idx) => (
-                                                            <li key={idx}>{m.libelle} — {m.posologie} (x{m.quantite})</li>
+                                                            <li key={idx}>
+                                                                {m.libelle} — {m.posologie} (x{m.quantite})
+                                                                {m.delivre === false && (
+                                                                    <span className="ml-2 text-xs font-semibold text-red-600">
+                                                                        non délivré (à chercher ailleurs)
+                                                                    </span>
+                                                                )}
+                                                            </li>
                                                         ))}
                                                     </ul>
                                                 </div>

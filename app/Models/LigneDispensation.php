@@ -1,23 +1,23 @@
 <?php
 
-use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
+namespace App\Models;
 
-return new class extends Migration
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class LigneDispensation extends Model
 {
-    public function up(): void
+    protected $fillable = ['dispensation_id', 'medicament_id', 'quantite_delivree', 'indisponible'];
+
+    protected $casts = ['indisponible' => 'boolean'];
+
+    public function dispensation(): BelongsTo
     {
-        Schema::table('ligne_dispensations', function (Blueprint $table) {
-            // Vrai quand le médicament n'a pas pu être délivré (le patient ira le chercher ailleurs)
-            $table->boolean('indisponible')->default(false);
-        });
+        return $this->belongsTo(Dispensation::class);
     }
 
-    public function down(): void
+    public function medicament(): BelongsTo
     {
-        Schema::table('ligne_dispensations', function (Blueprint $table) {
-            $table->dropColumn('indisponible');
-        });
+        return $this->belongsTo(Medicament::class);
     }
-};
+}
