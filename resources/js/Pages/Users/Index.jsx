@@ -1,15 +1,20 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head, useForm, router } from '@inertiajs/react';
+import { Head, useForm, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
 // Libellés lisibles pour chaque rôle
 const ROLE_LABELS = {
+    medecin: 'Médecin',
     pharmacien: 'Pharmacien',
     caissier: 'Caissier',
     administrateur: 'Administrateur',
 };
 
 export default function Index({ users, roles }) {
+    const { props } = usePage();
+    const erreurCompte = props.errors?.user ?? null;
+    const succes = props.flash?.success ?? null;
+
     const [editId, setEditId] = useState(null);
     const [busy, setBusy] = useState(false);
 
@@ -67,11 +72,15 @@ export default function Index({ users, roles }) {
         });
     };
 
-    const remove = (u) => {
+    // Désactive ou réactive le compte (aucune suppression)
+    const basculer = (u) => {
         if (busy || !u || !u.id) return;
-        if (!confirm('Supprimer « ' + u.prenom + ' ' + u.nom + ' » ?')) return;
+        const question = u.actif
+            ? 'Désactiver le compte de « ' + u.prenom + ' ' + u.nom + ' » ? Cette personne ne pourra plus se connecter.'
+            : 'Réactiver le compte de « ' + u.prenom + ' ' + u.nom + ' » ?';
+        if (!confirm(question)) return;
         setBusy(true);
-        router.delete('/users/' + u.id, {
+        router.patch('/users/' + u.id + '/actif', {}, {
             preserveScroll: true,
             onFinish: () => setBusy(false),
         });
@@ -86,6 +95,13 @@ export default function Index({ users, roles }) {
             <Head title="Utilisateurs" />
             <div className="py-10">
                 <div className="mx-auto max-w-7xl space-y-8 sm:px-6 lg:px-8">
+
+                    {succes && (
+                        <div className="rounded bg-emerald-50 p-3 text-sm text-emerald-700">{succes}</div>
+                    )}
+                    {erreurCompte && (
+                        <div className="rounded bg-red-50 p-3 text-sm text-red-700">{erreurCompte}</div>
+                    )}
 
                     {/* Formulaire création / modification */}
                     <div className="rounded-lg bg-white p-6 shadow-sm">
@@ -162,7 +178,7 @@ export default function Index({ users, roles }) {
                             </button>
                             {editId && (
                                 <button type="button" onClick={resetForm}
-                                        className="rounded bg-gray-200 px-4 py-2 text-gray-700">e  bffk                  </button>
+                                        className="rounded bg-gray-200 px-4 py-2 text-gray-700">Annuler</button>
                             )}
                         </div>
                     </div>
@@ -175,22 +191,39 @@ export default function Index({ users, roles }) {
                                 <th className="px-4 py-3">Nom complet</th>
                                 <th className="px-4 py-3">Email</th>
                                 <th className="px-4 py-3">Rôle</th>
+                                <th className="px-4 py-3">Statut</th>
                                 <th className="px-4 py-3 text-right">Actions</th>
                             </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-100">
                             {users.length === 0 && (
-                                <tr><td colSpan="4" className="px-4 py-6 text-center text-gray-400">Aucun utilisateur.</td></tr>
+                                <tr><td colSpan="5" className="px-4 py-6 text-center text-gray-400">Aucun utilisateur.</td></tr>
                             )}
                             {users.map((u) => (
-                                <tr key={u.id}>
-                                    <td className="px-4 py-3">{u.prenom} {u.nom}</td>
+                                <tr key={u.id} className={u.actif ? '' : 'bg-gray-50 text-gray-400'}>
+                                    <td className="px-4 py-3">
+                                        {u.prenom} {u.nom}
+                                        {u.est_moi && <span className="ml-2 text-xs text-indigo-600">(vous)</span>}
+                                    </td>
                                     <td className="px-4 py-3">{u.email}</td>
                                     <td className="px-4 py-3">{ROLE_LABELS[u.role] ?? u.role}</td>
                                     <td className="px-4 py-3">
+                                        {u.actif ? (
+                                            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700">Actif</span>
+                                        ) : (
+                                            <span className="rounded-full bg-gray-200 px-2 py-0.5 text-xs font-medium text-gray-600">Désactivé</span>
+                                        )}
+                                    </td>
+                                    <td className="px-4 py-3">
                                         <div className="flex justify-end gap-2">
                                             <button onClick={() => startEdit(u)} className="rounded bg-amber-500 px-2 py-1 text-xs text-white">Modifier</button>
-                                            <button onClick={() => remove(u)} className="rounded bg-red-600 px-2 py-1 text-xs text-white">Supprimer</button>
+                                            {!u.est_moi && (
+                                                u.actif ? (
+                                                    <button onClick={() => basculer(u)} className="rounded bg-red-600 px-2 py-1 text-xs text-white">Désactiver</button>
+                                                ) : (
+                                                    <button onClick={() => basculer(u)} className="rounded bg-indigo-600 px-2 py-1 text-xs text-white">Réactiver</button>
+                                                )
+                                            )}
                                         </div>
                                     </td>
                                 </tr>

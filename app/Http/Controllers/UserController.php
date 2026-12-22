@@ -4,24 +4,30 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 
 class UserController extends Controller
 {
-    // L'administrateur de la pharmacie ne gère que les pharmaciens et  caissiers.
+    // L'administrateur de la pharmacie ne gère que les pharmaciens et les caissiers.
+    // Les comptes médecin et administrateur sont créés en amont par le super administrateur :
+    // ils n'apparaissent pas ici et ne peuvent être ni créés, ni modifiés, ni désactivés.
 
     private array $roles = [
         User::ROLE_PHARMACIEN,
         User::ROLE_CAISSIER,
-        User::ROLE_ADMIN,
     ];
 
-    public function index()
+    public function index(Request $request)
     {
-        $users = User::orderBy('nom')
+        // Tous les comptes, actifs et inactifs, sont listés (les actifs d'abord)
+        $users = User::whereIn('role', $this->roles)
+            ->orderByDesc('actif')
+            ->orderBy('nom')
             ->get()
             ->map(fn (User $u) => [
                 'id' => $u->id,
@@ -32,6 +38,8 @@ class UserController extends Controller
                 'specialite' => $u->specialite,
                 'numero_ordre' => $u->numero_ordre,
                 'matricule' => $u->matricule,
+                'actif' => (bool) $u->actif,
+                'est_moi' => $u->id === $request->user()->id,
             ]);
 
         return Inertia::render('Users/Index', [
@@ -62,6 +70,11 @@ class UserController extends Controller
 
     public function update(Request $request, User $user)
     {
+        // Seuls les comptes pharmacien et caissier sont gérés depuis cette page
+        if (! in_array($user->role, $this->roles, true)) {
+            return back()->withErrors(['user' => 'Ce compte ne peut pas être modifié depuis cette page.']);
+        }
+
         $data = $request->validate([
             'nom' => ['required', 'string', 'max:255'],
             'prenom' => ['required', 'string', 'max:255'],
@@ -85,15 +98,31 @@ class UserController extends Controller
         return redirect()->route('users.index', [], 303)->with('success', 'Utilisateur modifié.');
     }
 
-    public function destroy(Request $request, User $user)
+    // Désactive ou réactive un compte (aucune suppression : l'historique garde son auteur)
+    public function basculerActif(Request $request, User $user)
     {
-        // Empêche l'admin de supprimer son propre compte
+        // Garde-fou 1 : l'administrateur ne peut pas désactiver son propre compte
         if ($request->user()->id === $user->id) {
-            return back()->withErrors(['user' => 'Vous ne pouvez pas supprimer votre propre compte.']);
+            return back()->withErrors(['user' => 'Vous ne pouvez pas désactiver votre propre compte.']);
         }
 
-        $user->delete();
+        // Garde-fou 2 : seuls les comptes pharmacien et caissier se désactivent depuis cette page
+        if (! in_array($user->role, $this->roles, true)) {
+            return back()->withErrors(['user' => 'Ce compte ne peut pas être désactivé depuis cette page.']);
+        }
 
-        return redirect()->route('users.index', [], 303)->with('success', 'Utilisateur supprimé.');
+        $user->update(['actif' => ! $user->actif]);
+
+        // Un compte désactivé est déconnecté immédiatement (sessions stockées en base)
+        if (! $user->actif
+            && config('session.driver') === 'database'
+            && Schema::hasTable(config('session.table', 'sessions'))) {
+            DB::table(config('session.table', 'sessions'))->where('user_id', $user->id)->delete();
+        }
+
+        return redirect()->route('users.index', [], 303)->with(
+            'success',
+            $user->actif ? 'Compte réactivé.' : 'Compte désactivé.'
+        );
     }
 }

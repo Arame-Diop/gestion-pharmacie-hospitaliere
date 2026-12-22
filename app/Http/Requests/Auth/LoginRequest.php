@@ -50,6 +50,16 @@ class LoginRequest extends FormRequest
             ]);
         }
 
+        // Identifiants corrects, mais compte désactivé par l'administrateur : accès refusé.
+        // Le message n'est donné qu'après vérification du mot de passe.
+        if (! Auth::user()->actif) {
+            Auth::guard('web')->logout();
+
+            throw ValidationException::withMessages([
+                'email' => 'Ce compte est désactivé. Veuillez contacter l\'administrateur.',
+            ]);
+        }
+
         RateLimiter::clear($this->throttleKey());
     }
 

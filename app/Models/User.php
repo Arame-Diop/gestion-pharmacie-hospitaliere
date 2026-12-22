@@ -18,7 +18,7 @@ class User extends Authenticatable
 
     protected $fillable = [
         'nom', 'prenom', 'email', 'password', 'role',
-        'specialite', 'numero_ordre', 'matricule', 'niveau_acces',
+        'specialite', 'numero_ordre', 'matricule', 'niveau_acces', 'actif',
     ];
 
     protected $hidden = ['password', 'remember_token'];
@@ -28,6 +28,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'actif' => 'boolean',
         ];
     }
 
