@@ -47,6 +47,11 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerateToken();
 
+        // Efface l'historique de navigation conservé par Inertia dans le navigateur :
+        // après la déconnexion, le bouton « retour » ne réaffiche plus les écrans précédents.
+        // (Appelé après invalidate(), pour que l'indicateur survive dans la nouvelle session.)
+        Inertia::clearHistory();
+
         return redirect('/');
     }
 }

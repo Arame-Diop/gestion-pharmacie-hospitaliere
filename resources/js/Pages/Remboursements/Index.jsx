@@ -13,9 +13,7 @@ export default function Index({ mutuelles }) {
             <div className="py-10">
                 <div className="mx-auto max-w-5xl space-y-6 sm:px-6 lg:px-8">
 
-                    <div className="rounded-lg bg-white p-4 shadow-sm text-sm text-gray-600">
-                        Montants pris en charge par chaque mutuelle, à réclamer auprès d'elles.
-                    </div>
+
 
                     <div className="overflow-hidden rounded-lg bg-white shadow-sm">
                         <table className="min-w-full divide-y divide-gray-200 text-sm">
@@ -50,7 +48,7 @@ export default function Index({ mutuelles }) {
                             {mutuelles.length > 0 && (
                                 <tfoot className="bg-gray-50">
                                 <tr>
-                                    <td className="px-4 py-3 font-semibold" colSpan="3">Total général</td>
+                                    <td className="px-4 py-3 font-semibold" colSpan="3">Total :</td>
                                     <td className="px-4 py-3 font-bold text-emerald-700">{fcfa(totalGeneral)}</td>
                                     <td></td>
                                 </tr>

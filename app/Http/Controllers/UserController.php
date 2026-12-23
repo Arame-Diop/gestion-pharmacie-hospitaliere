@@ -8,7 +8,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 
 class UserController extends Controller
@@ -55,7 +54,7 @@ class UserController extends Controller
             'prenom' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'role' => ['required', Rule::in($this->roles)],
-            'password' => ['required', 'confirmed', Password::min(8)],
+            'password' => ['required', 'confirmed', $this->regleMotDePasse()],
             'specialite' => ['nullable', 'string', 'max:255'],
             'numero_ordre' => ['nullable', 'string', 'max:255'],
             'matricule' => ['nullable', 'string', 'max:255'],
@@ -80,7 +79,7 @@ class UserController extends Controller
             'prenom' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'role' => ['required', Rule::in($this->roles)],
-            'password' => ['nullable', 'confirmed', Password::min(8)],
+            'password' => ['nullable', 'confirmed', $this->regleMotDePasse()],
             'specialite' => ['nullable', 'string', 'max:255'],
             'numero_ordre' => ['nullable', 'string', 'max:255'],
             'matricule' => ['nullable', 'string', 'max:255'],
@@ -96,6 +95,26 @@ class UserController extends Controller
         $user->update($data);
 
         return redirect()->route('users.index', [], 303)->with('success', 'Utilisateur modifié.');
+    }
+
+    // Règle de mot de passe fort : 10 caractères minimum, avec majuscule, minuscule,
+    // chiffre et symbole. Le contrôle est fait côté serveur, avec un message en français.
+    // Il ne dépend d'aucun service externe, donc fonctionne sur un réseau interne.
+    private function regleMotDePasse(): \Closure
+    {
+        return function (string $attribute, mixed $value, \Closure $fail): void {
+            $value = (string) $value;
+
+            $valide = mb_strlen($value) >= 10
+                && preg_match('/\p{Ll}/u', $value)
+                && preg_match('/\p{Lu}/u', $value)
+                && preg_match('/\d/', $value)
+                && preg_match('/[^\p{L}\p{N}]/u', $value);
+
+            if (! $valide) {
+                $fail('Le mot de passe doit contenir au moins 10 caractères, avec une majuscule, une minuscule, un chiffre et un symbole.');
+            }
+        };
     }
 
     // Désactive ou réactive un compte (aucune suppression : l'historique garde son auteur)

@@ -162,6 +162,9 @@ export default function Index({ users, roles }) {
                                 </label>
                                 <input type="password" className="mt-1 w-full rounded border-gray-300" value={form.data.password}
                                        onChange={(e) => form.setData('password', e.target.value)} />
+                                <p className="mt-1 text-xs text-gray-500">
+                                    10 caractères minimum, avec majuscule, minuscule, chiffre et symbole.
+                                </p>
                                 {form.errors.password && <p className="text-sm text-red-600">{form.errors.password}</p>}
                             </div>
                             <div>
